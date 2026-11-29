@@ -17,7 +17,7 @@ test('production Firestore template matches all tested emulator permissions exce
   assert.ok(!template.includes('emulator-approved-staff'), 'A synthetic emulator UID must not enter production');
   assert.ok(!template.includes('allow read, write: if true') && !template.includes('allow read,write:if true'));
   const expected = canonical(emulator);
-  const actual = canonical(template.replace(placeholder, 'emulator-approved-staff'));
+  const actual = canonical(template.replaceAll(placeholder, 'emulator-approved-staff'));
   assert.equal(actual, expected, 'Production template differs from the tested emulator policy');
 });
 
