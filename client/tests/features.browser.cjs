@@ -16,7 +16,7 @@ async function run() {
     const context = await browser.newContext();
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
-    const nav = name => page.locator('.staff-nav').getByRole('button', { name, exact: true }).click();
+    const nav = name => page.locator('.staff-sidebar').getByRole('button', { name, exact: true }).click();
     const wait = text => page.getByText(text, { exact: true }).waitFor();
     for (let attempt = 0; attempt < 12; attempt++) {
       try { await page.goto('http://127.0.0.1:5175'); break; }
@@ -27,6 +27,24 @@ async function run() {
     await page.locator('input[type=password]').fill(password);
     await page.locator('button[type=submit]').click();
     await page.getByRole('button', { name: 'New walk-in', exact: true }).waitFor();
+    await nav('Settings');
+    await page.getByText('staff@example.test', { exact: true }).waitFor();
+    await page.getByLabel('Display name', { exact: true }).fill('   ');
+    await page.getByRole('button', { name: 'Save display name', exact: true }).click();
+    await page.getByRole('alert').filter({ hasText: 'display name' }).waitFor();
+    await page.getByLabel('Display name', { exact: true }).fill('Browser Settings Staff');
+    await page.getByRole('button', { name: 'Save display name', exact: true }).click();
+    await wait('Display name saved.');
+    await page.getByRole('button', { name: 'Send password reset email', exact: true }).click();
+    await wait('Password reset email sent. Check your inbox.');
+    await page.getByLabel('Gym name', { exact: true }).fill('Browser Test Gym');
+    await page.getByText('Walk-in fee is fixed at $2.00 USD.', { exact: false }).waitFor();
+    await page.getByRole('button', { name: 'Save gym settings', exact: true }).click();
+    await wait('Gym settings saved.');
+    await page.reload();
+    await nav('Settings');
+    assert.equal(await page.getByLabel('Display name', { exact: true }).inputValue(), 'Browser Settings Staff');
+    assert.equal(await page.getByLabel('Gym name', { exact: true }).inputValue(), 'Browser Test Gym');
     for (const phone of ['012444111', '012444222']) {
       await nav('Check-in');
       await page.getByRole('button', { name: 'New customer', exact: true }).click();
@@ -136,7 +154,7 @@ async function run() {
     await page.getByText('Active Subscriptions', { exact: true }).waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    for (const feature of ['Customers', 'Plans & Subscriptions', 'Check-in', 'Open Visits', 'Payments', 'Attendance History']) {
+    for (const feature of ['Customers', 'Plans & Subscriptions', 'Check-in', 'Open Visits', 'Payments', 'Attendance History', 'Settings']) {
       await nav(feature);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, feature + ' overflows on mobile');
     }

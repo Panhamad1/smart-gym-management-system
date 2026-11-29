@@ -5,6 +5,7 @@ import { normalizeCustomer, updateCustomer } from './customer-data';
 import { archiveCustomer, checkInWalkIn, checkOutWalkIn } from './walk-in-data';
 import { CustomerDirectory } from './customer-directory';
 import { WalkInCheckIn } from './walk-in-check-in';
+import { SettingsPanel, useGymSettings } from './settings-panel';
 import { OpenWalkIns, WalkInPayments, useTodayCheckIns, useWalkInRecords, visitTime } from './walk-in-visits';
 import { auth, db } from './firebase';
 import { useGymCollection } from './gym-records';
@@ -406,15 +407,6 @@ const IconUserPlus = () => (
   </svg>
 );
 
-function PlannedFeature({ icon: Icon, children }) {
-  return (
-    <div className="planned-feature">
-      <span className="planned-feature-name"><Icon />{children}</span>
-      <span className="planned-badge">Planned</span>
-    </div>
-  );
-}
-
 function VisitLink({ icon: Icon, tab, activeTab, onNavigate, children }) {
   return (
     <button className="planned-feature visit-link" type="button" aria-current={activeTab === tab ? 'page' : undefined}
@@ -437,7 +429,7 @@ function PlannedMetric({ label, icon: Icon, accent, tint, value, status = 'Plann
   );
 }
 
-function StaffDashboard({ staffUser, onLogout }) {
+function StaffDashboard({ staffUser, onLogout, onProfileSaved }) {
   const [{ tab: activeTab, customer, visit, customerId }, setScreen] = useState({ tab: 'dashboard' });
   const [showProfileMenu, setShowProfileMenu] = useState(false);
 
@@ -447,6 +439,8 @@ function StaffDashboard({ staffUser, onLogout }) {
   const [customersError, setCustomersError] = useState('');
   const [customerRefresh, setCustomerRefresh] = useState(0);
   const openVisits = useWalkInRecords(db, customerTotal !== null, 'openWalkIns');
+  const gymSettings = useGymSettings(db, customerTotal !== null);
+  const gymName = gymSettings.settings?.gymName ?? 'Smart Gym';
   const todayCheckIns = useTodayCheckIns(db, customerTotal !== null && activeTab === 'dashboard', openVisits);
   const plans = useGymCollection(db, 'membershipPlans', customerTotal !== null);
   const memberships = useGymCollection(db, 'customerMemberships', customerTotal !== null);
@@ -502,7 +496,7 @@ function StaffDashboard({ staffUser, onLogout }) {
   const pageTitle = {
     dashboard: '2. Dashboard', customers: '3. Customer Management',
     'check-in': 'Check-in', 'open-visits': 'Open Visits', payments: 'Payments',
-    memberships: 'Plans & Subscriptions', attendance: 'Attendance History'
+    memberships: 'Plans & Subscriptions', attendance: 'Attendance History', settings: 'Settings'
   }[activeTab];
   const visitNavigation = { activeTab, onNavigate: setActiveTab };
 
@@ -532,7 +526,7 @@ function StaffDashboard({ staffUser, onLogout }) {
     }}>
       {/* Top Breadcrumb / Title Label */}
       <div style={{ fontSize: 13, color: '#64748b', fontWeight: 600, marginBottom: 12 }}>
-        Smart Gym - {pageTitle}
+        {gymName} - {pageTitle}
       </div>
       <h2 style={{ fontSize: 24, fontWeight: 800, margin: '0 0 20px', color: '#ffffff', letterSpacing: '-0.3px' }}>
         {pageTitle}
@@ -575,8 +569,8 @@ function StaffDashboard({ staffUser, onLogout }) {
               }}>
                 <DumbbellIcon style={{ width: 22, height: 22 }} />
               </div>
-              <div style={{ fontWeight: 800, fontSize: 17, color: '#ffffff', letterSpacing: '-0.3px' }}>
-                Smart Gym
+              <div style={{ fontWeight: 800, fontSize: 17, color: '#ffffff', letterSpacing: '-0.3px', overflowWrap: 'anywhere', minWidth: 0 }}>
+                {gymName}
               </div>
             </div>
 
@@ -638,7 +632,7 @@ function StaffDashboard({ staffUser, onLogout }) {
 
           {/* Bottom Nav Links */}
           <div style={{ borderTop: '1px solid #192338', paddingTop: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <PlannedFeature icon={IconSettings}>Settings</PlannedFeature>
+            <VisitLink icon={IconSettings} tab="settings" {...visitNavigation}>Settings</VisitLink>
             {/* Log out */}
             <button type="button" className="staff-logout"
               onClick={onLogout}
@@ -693,7 +687,7 @@ function StaffDashboard({ staffUser, onLogout }) {
                     <IconUserSilhouette />
                   </div>
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: '#ffffff', lineHeight: 1.2 }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: '#ffffff', lineHeight: 1.2, overflowWrap: 'anywhere', maxWidth: 180 }}>
                       {staffUser?.fullName || 'Staff'}
                     </div>
                     <div style={{ fontSize: 11, color: '#94a3b8', display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -717,7 +711,7 @@ function StaffDashboard({ staffUser, onLogout }) {
                     boxShadow: '0 10px 25px rgba(0,0,0,0.5)',
                     zIndex: 20
                   }}>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: '#fff' }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: '#fff', overflowWrap: 'anywhere' }}>
                       {staffUser?.fullName || 'Staff'}
                     </div>
                     <div style={{ fontSize: 11, color: '#10b981', margin: '2px 0 10px' }}>
@@ -924,6 +918,9 @@ function StaffDashboard({ staffUser, onLogout }) {
             <MembershipPanel db={db} staffId={staffUser.uid} customers={customers}
               plans={plans} states={memberships} subscriptions={subscriptions} />
           )}
+          {activeTab === 'settings' && (
+            <SettingsPanel db={db} auth={auth} staffUser={staffUser} gymSettings={gymSettings} onProfileSaved={onProfileSaved} />
+          )}
           {activeTab === 'customers' && (
             <CustomerDirectory customers={customers} openVisits={openVisits} memberOpen={openMemberVisits}
               onNewWalkIn={() => setActiveTab('check-in')}
@@ -991,7 +988,10 @@ function AuthenticatedApp() {
     return <StaffLogin />;
   }
 
-  return <StaffDashboard staffUser={user} onLogout={handleLogout} />;
+  const handleProfileSaved = ({ uid, fullName }) => {
+    setUser(current => current?.uid === uid ? { ...current, fullName } : current);
+  };
+  return <StaffDashboard staffUser={user} onLogout={handleLogout} onProfileSaved={handleProfileSaved} />;
 }
 
 createRoot(document.getElementById('root')).render(<AuthenticatedApp />);
