@@ -7,6 +7,20 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == 'THE_PLACEHOLDER_STAFF_UID';
     }
 
+    function validGymSettings(data) {
+      return data.keys().hasOnly(['gymName', 'walkInAmountMinor', 'updatedAt', 'updatedBy'])
+        && data.keys().hasAll(['gymName', 'walkInAmountMinor', 'updatedAt', 'updatedBy'])
+        && data.gymName is string && data.gymName.size() > 0 && data.gymName.size() <= 80
+        && data.walkInAmountMinor is int && data.walkInAmountMinor >= 0 && data.walkInAmountMinor <= 100000000
+        && data.updatedAt == request.time && data.updatedBy == request.auth.uid;
+    }
+
+    match /gymSettings/general {
+      allow read: if isApprovedStaff();
+      allow create, update: if isApprovedStaff() && validGymSettings(request.resource.data);
+      allow delete: if false;
+    }
+
     function customerPath(customerId) {
       return /databases/$(database)/documents/customers/$(customerId);
     }
