@@ -17,6 +17,7 @@ async function run() {
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     const nav = name => page.locator('.staff-nav').getByRole('button', { name, exact: true }).click();
+    const subscriptionView = name => page.getByRole('navigation', { name: 'Subscription views' }).getByRole('button', { name, exact: true }).click();
     const wait = text => page.getByText(text, { exact: true }).waitFor();
     for (let attempt = 0; attempt < 12; attempt++) {
       try { await page.goto('http://127.0.0.1:5175'); break; }
@@ -52,6 +53,8 @@ async function run() {
     await paid.click();
     await page.getByRole('status').filter({ hasText: 'Payment recorded' }).waitFor();
     await nav('Plans & Subscriptions');
+    await page.getByRole('heading', { name: 'Members & coverage', exact: true }).waitFor();
+    await subscriptionView('Plans');
     const create = async (name, months, price) => {
       await page.getByLabel('Name', { exact: true }).fill(name);
       await page.getByLabel('Duration in calendar months').fill(months);
@@ -61,6 +64,7 @@ async function run() {
     };
     await create('Browser Monthly', '1', '50');
     await create('Browser Yearly', '12', '550');
+    await subscriptionView('Sell or renew');
     await page.getByLabel('Find customer by name, phone or reference').fill('012444111');
     await page.locator('.walk-in-customer-results button').filter({ hasText: 'Browser Shared Name' }).click();
     await page.getByLabel("I verified this customer's reference or contact details").check();
@@ -74,6 +78,27 @@ async function run() {
     await purchase('Browser Monthly — 1 month(s), $50.00');
     await page.getByLabel("I verified this customer's reference or contact details").check();
     await purchase('Browser Yearly — 12 month(s), $550.00');
+    await subscriptionView('Members');
+    await page.getByLabel('Find a member', { exact: true }).fill('012444111');
+    await page.locator('.membership-members li').filter({ hasText: 'Browser Shared Name' }).waitFor();
+    await page.locator('.membership-members li').getByText('Active membership', { exact: true }).waitFor();
+    assert.equal(await page.locator('.membership-members li').count(), 1);
+    if (process.env.SMART_GYM_SCREENSHOT_DIR) {
+      require('node:fs').mkdirSync(process.env.SMART_GYM_SCREENSHOT_DIR, { recursive: true });
+      await page.screenshot({ path: process.env.SMART_GYM_SCREENSHOT_DIR + '/members-desktop.png', fullPage: true });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.screenshot({ path: process.env.SMART_GYM_SCREENSHOT_DIR + '/members-mobile.png', fullPage: true });
+      await page.setViewportSize({ width: 1280, height: 720 });
+    }
+    await page.getByLabel('Membership status', { exact: true }).selectOption('expired');
+    await wait('No members match this view.');
+    await page.getByLabel('Membership status', { exact: true }).selectOption('active');
+    await page.locator('.membership-members li').getByRole('button', { name: 'Purchase or renew', exact: true }).click();
+    await page.getByText('Membership:', { exact: false }).waitFor();
+    assert.equal(await page.getByLabel("I verified this customer's reference or contact details").isChecked(), false);
+    await subscriptionView('History');
+    await page.getByRole('heading', { name: 'Purchase and renewal history', exact: true }).waitFor();
+    await page.getByText('Browser Yearly', { exact: false }).first().waitFor();
     await nav('Check-in');
     await page.getByRole('button', { name: 'Returning customer', exact: true }).click();
     await page.getByLabel('Search by name, phone, ID, or customer reference').fill('012444111');
@@ -122,6 +147,13 @@ async function run() {
     await wait('Browser Edited Member archived.');
     await wait('No customers match your search.');
     await nav('Plans & Subscriptions');
+    await subscriptionView('Members');
+    await page.getByLabel('Find a member', { exact: true }).fill('012444111');
+    await wait('No members match this view.');
+    await page.getByLabel('Find a member', { exact: true }).fill('');
+    await page.getByLabel('Membership status', { exact: true }).selectOption('all');
+    await page.getByText('Archived customer', { exact: true }).first().waitFor();
+    await subscriptionView('Plans');
     await page.locator('.walk-in-records li').filter({ hasText: 'Browser Monthly' })
       .filter({ has: page.getByRole('button', { name: 'Edit plan', exact: true }) })
       .getByRole('button', { name: 'Edit plan', exact: true }).click();
@@ -139,6 +171,12 @@ async function run() {
     for (const feature of ['Customers', 'Plans & Subscriptions', 'Check-in', 'Open Visits', 'Payments', 'Attendance History']) {
       await nav(feature);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, feature + ' overflows on mobile');
+      if (feature === 'Plans & Subscriptions') {
+        for (const view of ['Members', 'Sell or renew', 'Plans', 'History']) {
+          await subscriptionView(view);
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, view + ' overflows on mobile');
+        }
+      }
     }
     await page.getByRole('button', { name: 'Log out', exact: true }).click();
     await page.locator('input[type=email]').waitFor();
