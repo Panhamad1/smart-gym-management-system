@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { collection, doc } from 'firebase/firestore';
 import { filterCustomers, customerReference, phoneHint } from './customer-data';
 import { membershipStatus, planChoiceLabel, purchaseMembership, saveMembershipPlan, subscriptionCustomerName, subscriptionError, subscriptionRecordStatus, usd } from './subscription-data';
+import { DEFAULT_MEMBERSHIP_PLANS } from './subscription-domain';
 import { cambodiaDate } from './cambodia-day';
 
 const blankPlan = { label: '', months: '1', price: '', active: true };
@@ -59,13 +60,14 @@ export function MembershipPanel({ db, staffId, customers, plans, states, subscri
     setError(''); setMessage('');
   }
 
-  async function seedExamples() {
+  async function createStandardPlans() {
     if (planList.length > 0) return;
     setBusy(true); setError(''); setMessage('');
     try {
-      await saveMembershipPlan(db, staffId, { label: 'Monthly', months: 1, amountMinor: 5000, active: true });
-      await saveMembershipPlan(db, staffId, { label: 'Yearly', months: 12, amountMinor: 50000, active: true });
-      setMessage('Two example plans created. Review and adjust prices before selling.');
+      for (const { label, months, amountMinor } of DEFAULT_MEMBERSHIP_PLANS) {
+        await saveMembershipPlan(db, staffId, { label, months, amountMinor, active: true });
+      }
+      setMessage('Monthly and yearly plans created.');
     } catch (failure) { setError(subscriptionError(failure)); }
     finally { setBusy(false); }
   }
@@ -108,11 +110,12 @@ export function MembershipPanel({ db, staffId, customers, plans, states, subscri
       {error && <p role="alert" className="walk-in-error">{error}</p>}
       {message && <p role="status" className="walk-in-success">{message}</p>}
       <h2>Membership plans</h2>
+      <p>Standard prices: Monthly $50 for 1 calendar month. Yearly $550 for 12 calendar months.</p>
       {!plans.records && <p role="status">Loading plans…</p>}
       {plans.records && planList.length === 0 && (
         <div>
-          <p>No plans saved yet. The example plans cost $50/month and $500/year; these are not approved real-world prices.</p>
-          <button type="button" disabled={busy} onClick={seedExamples}>Create example plans</button>
+          <p>No plans saved yet. Monthly costs $50 and yearly costs $550.</p>
+          <button type="button" disabled={busy} onClick={createStandardPlans}>Create monthly and yearly plans</button>
         </div>
       )}
       <ul className="walk-in-records">

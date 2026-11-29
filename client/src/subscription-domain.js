@@ -2,7 +2,7 @@
 // Date-only values always mean dates in Cambodia (UTC+07:00). End dates are exclusive.
 export const DEFAULT_MEMBERSHIP_PLANS = Object.freeze([
   { id: 'monthly', label: 'Monthly', months: 1, amountMinor: 5000, currency: 'USD' },
-  { id: 'yearly', label: 'Yearly', months: 12, amountMinor: 50000, currency: 'USD' }
+  { id: 'yearly', label: 'Yearly', months: 12, amountMinor: 55000, currency: 'USD' }
 ]);
 
 export function validateCambodiaDay(value) {
