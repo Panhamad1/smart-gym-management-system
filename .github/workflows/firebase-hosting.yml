@@ -33,6 +33,9 @@ jobs:
       - name: Test customer data handling
         run: npm test
         working-directory: client
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: client
       - name: Verify browser transport dependency boundary
         run: npm run verify:browser-bundle
         working-directory: client
