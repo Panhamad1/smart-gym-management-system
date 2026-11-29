@@ -68,6 +68,16 @@ Use the isolated test environment above and sign in as `staff@example.test`.
 
 ## Automated checks
 
+The browser suite covers sign-in, Remember me, logout across tabs, validation,
+shared customer names, walk-ins, memberships, payments, archiving and mobile
+navigation. It requires installed Chrome and refuses to run without the local
+demo emulators. From `client`, run the following. Set
+`SMART_GYM_BROWSER_EXECUTABLE` to the installed browser path when using Edge.
+
+```powershell
+firebase emulators:exec --project demo-smart-gym --config firebase.emulator.json --only auth,firestore "npm run test:browser"
+```
+
 From `client`, run `npm test` for customer validation and search and `npm run build` for a production build. For isolated Firebase checks, stop the manually started emulators first, then run:
 
 ```powershell

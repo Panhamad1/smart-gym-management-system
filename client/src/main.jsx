@@ -946,23 +946,34 @@ function AuthenticatedApp() {
   const [authError, setAuthError] = useState('');
 
   useEffect(() => {
+    const handleOtherTabLogout = event => {
+      if (event.key === 'smart-gym-sign-out' && event.newValue) {
+        signOut(auth).catch(() => setAuthError('Unable to clear your staff session. Please refresh.'));
+      }
+    };
+    window.addEventListener('storage', handleOtherTabLogout);
     // Remove legacy demo/API sessions; only Firebase restores a staff session.
     for (const storage of [localStorage, sessionStorage]) {
       storage.removeItem('token');
       storage.removeItem('staff');
     }
-    return onAuthStateChanged(auth, firebaseUser => {
+    const unsubscribe = onAuthStateChanged(auth, firebaseUser => {
       setUser(firebaseUser ? {
         uid: firebaseUser.uid,
         email: firebaseUser.email,
         fullName: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'Staff'
       } : null);
     }, () => setAuthError('Unable to check your staff session. Please refresh and try again.'));
+    return () => {
+      unsubscribe();
+      window.removeEventListener('storage', handleOtherTabLogout);
+    };
   }, []);
 
   const handleLogout = async () => {
     try {
       await signOut(auth);
+      localStorage.setItem('smart-gym-sign-out', crypto.randomUUID());
     } catch {
       setAuthError('Unable to sign out. Please try again.');
     }
