@@ -83,6 +83,12 @@ async function run() {
     await page.locator('.membership-members li').filter({ hasText: 'Browser Shared Name' }).waitFor();
     await page.locator('.membership-members li').getByText('Active membership', { exact: true }).waitFor();
     assert.equal(await page.locator('.membership-members li').count(), 1);
+    for (const query of ['012 444 111', '012-444-111', '(012) 444111']) {
+      await page.getByLabel('Find a member', { exact: true }).fill(query);
+      await page.locator('.membership-members li').filter({ hasText: 'Browser Shared Name' }).waitFor();
+      assert.equal(await page.locator('.membership-members li').count(), 1);
+    }
+    await page.getByLabel('Find a member', { exact: true }).fill('012444111');
     if (process.env.SMART_GYM_SCREENSHOT_DIR) {
       require('node:fs').mkdirSync(process.env.SMART_GYM_SCREENSHOT_DIR, { recursive: true });
       await page.screenshot({ path: process.env.SMART_GYM_SCREENSHOT_DIR + '/members-desktop.png', fullPage: true });
