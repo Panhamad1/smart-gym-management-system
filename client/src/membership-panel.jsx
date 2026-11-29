@@ -8,6 +8,9 @@ import { cambodiaDate } from './cambodia-day';
 const blankPlan = { label: '', months: '1', price: '', active: true };
 
 export function MembershipPanel({ db, staffId, customers, plans, states, subscriptions }) {
+  const [view, setView] = useState('members');
+  const [memberFilter, setMemberFilter] = useState('active');
+  const [memberSearch, setMemberSearch] = useState('');
   const [planForm, setPlanForm] = useState(blankPlan);
   const [editingPlanId, setEditingPlanId] = useState(null);
   const [search, setSearch] = useState('');
@@ -28,6 +31,24 @@ export function MembershipPanel({ db, staffId, customers, plans, states, subscri
   const selectedState = memberStates.find(state => state.customerId === selectedCustomer?.id);
   const currentStatus = membershipStatus(selectedState);
   const matches = filterCustomers(customers, search).slice(0, 30);
+
+  const today = cambodiaDate();
+  const customerById = new Map(customers.map(customer => [customer.id, customer]));
+  const memberRows = memberStates.map(state => {
+    const customer = customerById.get(state.customerId);
+    return { state, customer, status: customer ? membershipStatus(state, today) : 'archived' };
+  });
+  const counts = Object.fromEntries(['active', 'expired', 'upcoming'].map(status =>
+    [status, memberRows.filter(row => row.status === status).length]));
+  const filteredMembers = memberRows.filter(({ state, customer, status }) => {
+    const query = memberSearch.trim().toLowerCase();
+    const identity = [customer?.fullName, customer?.phone, state.customerId,
+      customerReference(state.customerId, customers)].join(' ').toLowerCase();
+    return (memberFilter === 'all' || status === memberFilter) && identity.includes(query);
+  }).sort((a, b) => a.state.paidThroughExclusive.localeCompare(b.state.paidThroughExclusive));
+  const displayDate = day => new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Phnom_Penh'
+  }).format(new Date(day + 'T00:00:00+07:00'));
 
   async function savePlan(event) {
     event.preventDefault();
@@ -103,12 +124,22 @@ export function MembershipPanel({ db, staffId, customers, plans, states, subscri
   );
 
   return (
-    <section className="walk-in-panel" aria-labelledby="membership-title">
+    <section className="walk-in-panel membership-page" aria-labelledby="membership-title">
       <h1 id="membership-title">Plans &amp; Subscriptions</h1>
-      <p>All dates use Cambodia time. Memberships cover the start day, but not the expiry day.
-        Prices are in USD. Cash/bank payments must be received before recording.</p>
+      <p className="membership-intro">Check who has a membership, sell or renew coverage, and review payments.</p>
+      <div className="membership-overview" aria-label="Membership summary">
+        <div><span>Current members</span><strong>{states.records ? counts.active : '—'}</strong><small>Covered for gym entry today</small></div>
+        <div><span>Expired memberships</span><strong>{states.records ? counts.expired : '—'}</strong><small>Payment needed to renew</small></div>
+        <div><span>Upcoming memberships</span><strong>{states.records ? counts.upcoming : '—'}</strong><small>Coverage starts later</small></div>
+      </div>
+      <nav className="membership-tabs" aria-label="Subscription views">
+        {[['members', 'Members'], ['purchase', 'Sell or renew'], ['plans', 'Plans'], ['history', 'History']].map(([key, label]) => (
+          <button key={key} type="button" aria-pressed={view === key} onClick={() => { setView(key); setError(''); setMessage(''); }}>{label}</button>
+        ))}
+      </nav>
       {error && <p role="alert" className="walk-in-error">{error}</p>}
       {message && <p role="status" className="walk-in-success">{message}</p>}
+      {view === 'plans' && <section className="membership-section" aria-label="Manage membership plans">
       <h2>Membership plans</h2>
       <p>Standard prices: Monthly $50 for 1 calendar month. Yearly $550 for 12 calendar months.</p>
       {!plans.records && <p role="status">Loading plans…</p>}
@@ -150,6 +181,9 @@ export function MembershipPanel({ db, staffId, customers, plans, states, subscri
         </fieldset>
       </form>
 
+      </section>}
+
+      {view === 'purchase' && <section className="membership-section" aria-label="Sell or renew membership">
       <h2>Purchase or renew membership</h2>
       <p>Returning customers may have the same name or share a phone. Confirm the customer reference before charging.</p>
       <form className="walk-in-form" onSubmit={purchase}>
@@ -200,21 +234,51 @@ export function MembershipPanel({ db, staffId, customers, plans, states, subscri
         </fieldset>
       </form>
 
-      <h2>Member coverage</h2>
-      {!states.records && <p role="status">Loading membership status…</p>}
-      <ul className="walk-in-records">
-        {memberStates.map(state => (
-          <li key={state.customerId}>
-            <span><strong>{subscriptionCustomerName(state.customerId, customers)}</strong>
-              <small>{customerReference(state.customerId, customers)} · {membershipStatus(state)}</small>
-              <small>{state.coveredFromDay} to {state.paidThroughExclusive} (end excluded)</small>
-            </span>
-          </li>
-        ))}
-      </ul>
+      </section>}
 
+      {view === 'members' && <section className="membership-section" aria-labelledby="current-members-title">
+        <div className="membership-section-heading">
+          <div><h2 id="current-members-title">Members &amp; coverage</h2><p>Active members enter without another visit fee. Confirm their customer reference at check-in.</p></div>
+          <button type="button" className="walk-in-primary" onClick={() => setView('purchase')}>Sell or renew membership</button>
+        </div>
+        <div className="membership-filters">
+          <div><label htmlFor="coverage-search">Find a member</label>
+            <input id="coverage-search" type="search" placeholder="Name, phone or reference" value={memberSearch} onChange={event => setMemberSearch(event.target.value)} /></div>
+          <div><label htmlFor="coverage-status">Membership status</label>
+            <select id="coverage-status" value={memberFilter} onChange={event => setMemberFilter(event.target.value)}>
+              <option value="active">Current members</option><option value="expired">Expired</option>
+              <option value="upcoming">Upcoming</option><option value="all">All records</option>
+            </select></div>
+        </div>
+        {!states.records ? <p role="status">Loading membership status…</p> : <>
+          <p className="membership-result-count">{filteredMembers.length} matching {filteredMembers.length === 1 ? 'member' : 'members'}</p>
+          {filteredMembers.length === 0 && <div className="membership-empty"><strong>No members match this view.</strong><p>Try another status or search. New subscriptions appear here after payment is recorded.</p></div>}
+          <ul className="membership-members">
+            {filteredMembers.map(({ state, customer, status }) => {
+              const daysLeft = Math.ceil((Date.parse(state.paidThroughExclusive + 'T00:00:00+07:00') - Date.parse(today + 'T00:00:00+07:00')) / 86400000);
+              return <li key={state.customerId}>
+                <div className="membership-member-identity"><strong>{customer?.fullName || 'Archived customer'}</strong>
+                  <small>{customerReference(state.customerId, customers)} · {customer ? phoneHint(customer.phone) : 'Profile archived'}</small>
+                  <span className={'membership-badge membership-badge-' + status}>{status === 'active' ? 'Active membership' : status.charAt(0).toUpperCase() + status.slice(1)}</span>
+                </div>
+                <div className="membership-member-dates"><small>Coverage starts</small><strong>{displayDate(state.coveredFromDay)}</strong><small>Expires on {displayDate(state.paidThroughExclusive)}</small></div>
+                <div className="membership-member-action"><strong>{status === 'active' ? daysLeft + (daysLeft === 1 ? ' day remaining' : ' days remaining') : status === 'expired' ? 'Renew to restore coverage' : status === 'archived' ? 'Kept for history' : 'Coverage not active today'}</strong>
+                  {customer && <button type="button" onClick={() => {
+                    setSelectedCustomer(customer); setSearch(customer.fullName); setConfirmedIdentity(false);
+                    setReceived(false); setMethod(''); setSelectedPlanId(''); setError(''); setMessage(''); setView('purchase');
+                  }}>Purchase or renew</button>}
+                </div>
+              </li>;
+            })}
+          </ul>
+          <p className="membership-date-note">Dates use Cambodia time. Coverage ends at the start of the expiry date. Archived customers are shown under All records and excluded from current members.</p>
+        </>}
+      </section>}
+
+      {view === 'history' && <section className="membership-section" aria-label="Subscription purchase history">
       <h2>Purchase and renewal history</h2>
       {!subscriptions.records && <p role="status">Loading subscription history…</p>}
+      {subscriptions.records?.length === 0 && <p className="membership-empty">No subscription purchases or renewals yet.</p>}
       <ul className="walk-in-records">
         {(subscriptions.records || []).slice().sort((a,b) => a.startDay.localeCompare(b.startDay) * -1).map(sub => (
           <li key={sub.id}><span>
@@ -224,6 +288,7 @@ export function MembershipPanel({ db, staffId, customers, plans, states, subscri
           </span></li>
         ))}
       </ul>
+      </section>}
     </section>
   );
 }
