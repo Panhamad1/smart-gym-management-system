@@ -33,6 +33,9 @@ jobs:
       - name: Test customer data handling
         run: npm test
         working-directory: client
+      - name: Verify browser transport dependency boundary
+        run: npm run verify:browser-bundle
+        working-directory: client
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

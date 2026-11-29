@@ -166,6 +166,7 @@ export function GymPayments({ customers, walks, payments, initialCustomerId = nu
       {!invalidRange && walks.records && payments.records && (
         <>
           <h2>Total matching payments: {usd(total)}</h2>
+          {filtered.length === 0 && <p>No payments match the filters.</p>}
           <ul className="walk-in-records">
             {filtered.map(payment => (
               <li key={payment.id || payment.visitId}><span>
