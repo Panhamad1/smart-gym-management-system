@@ -1,28 +1,44 @@
 # SCRUM-47 staff and gym settings
 
-## Verified implementation
+## Scope
 
-- Staff Settings navigation and responsive account/gym forms.
-- Own display-name validation and Firebase Auth persistence.
-- Password-reset email requests addressed to the signed-in account.
-- Shared Firestore gym name and USD walk-in fee, with draft preservation,
-  conflict detection, loading, failure and confirmation states.
-- Staff-only settings access with input and audit-field validation.
+Settings supports the signed-in employee's display name and password-reset
+email, plus a shared gym name. All approved staff use the same login flow.
+Walk-ins remain fixed at $2 USD. The owner confirmed this policy and the fee
+editor was removed. Cash or bank payment is manually confirmed at checkout.
+Existing receipts and open visits retain their current behavior.
 
-24 unit tests and 25 Firebase emulator tests passed. Browser acceptance verified
-name changes, password-reset request confirmation, gym settings after refresh,
-and the existing gym workflows including mobile layout and cross-tab logout.
+## Verification
 
-## Pending pricing decision and release
+- 24 unit tests passed.
+- 25 Firebase emulator tests passed against the exact proposed production
+  policy with the existing approved staff UID substituted privately.
+- Browser acceptance passed for Settings persistence and validation, reset
+  requests, duplicate names, walk-ins, monthly purchases, yearly renewals,
+  covered attendance, payments, customer editing, history, mobile layout,
+  unauthorized access and cross-tab logout.
+- Production build and browser transport dependency boundary checks passed.
+- Production dependency audit found zero vulnerabilities.
 
-The project owner has been asked whether a changed walk-in fee should apply
-only to new check-ins or also to unpaid open visits.
+Settings rules validate field names, types, name length, server timestamps
+and the authenticated updater on both create and update. Signed-out and
+unapproved access, unexpected fields including fee overrides, and spoofed
+updaters are denied. Deletes are denied. Concurrent gym-name drafts cannot
+silently overwrite a newer saved version.
 
-The settings fee is persisted, but its integration into check-in, checkout and
-receipt validation is awaiting that decision. The production walk-in fee is
-still $2 USD. This branch is a draft and has not been deployed.
+Security audit result
 
-After that decision, complete the fee integration and legacy-visit regression
-tests, test the exact production policy with the existing staff UID, publish
-the verified rules, and release Hosting. Existing production rule backups are
-stored in the ignored workspace deployment tools.
+```json
+{"score":5,"summary":"Settings permissions preserve approved staff identity and validate create and update payloads.","findings":[]}
+```
+
+## Release and team review
+
+PR https://github.com/Panhamad1/smart-gym-management-system/pull/18
+Jira https://chensovanpanha.atlassian.net/browse/SCRUM-47
+
+Production rule rollback copies are retained in the ignored .deploy-tools
+folder. Publish only the exact tested policy after confirming the backed-up
+release is still current. GitHub Actions deploys Hosting after merging to main.
+Record the resulting live commit and production smoke-test evidence in Jira.
+Team acceptance remains a separate review.

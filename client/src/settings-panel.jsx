@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import {
-  defaultGymSettings, parseUsdFee, requestStaffPasswordReset,
+  defaultGymSettings, requestStaffPasswordReset,
   saveGymSettings, saveStaffDisplayName, settingsError
 } from './settings-data';
 
@@ -87,7 +87,6 @@ function StaffAccountSettings({ auth, staffUser, onProfileSaved }) {
 
 function GymSettingsForm({ db, staffId, settings }) {
   const [name, setName] = useState(settings.gymName);
-  const [price, setPrice] = useState((settings.walkInAmountMinor / 100).toFixed(2));
   const [baseline, setBaseline] = useState(settings.updatedAt ?? null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -97,7 +96,6 @@ function GymSettingsForm({ db, staffId, settings }) {
   useEffect(() => {
     if (!dirty && !saving) {
       setName(settings.gymName);
-      setPrice((settings.walkInAmountMinor / 100).toFixed(2));
       setBaseline(settings.updatedAt ?? null);
     }
   }, [settings, dirty, saving]);
@@ -107,7 +105,7 @@ function GymSettingsForm({ db, staffId, settings }) {
     if (saving) return;
     setSaving(true); setError(''); setMessage('');
     try {
-      await saveGymSettings(db, staffId, { gymName: name, walkInAmountMinor: parseUsdFee(price) }, baseline);
+      await saveGymSettings(db, staffId, { gymName: name }, baseline);
       setDirty(false);
       setMessage('Gym settings saved.');
     } catch (failure) { setError(settingsError(failure)); }
@@ -121,9 +119,7 @@ function GymSettingsForm({ db, staffId, settings }) {
         <input id="gym-name" required maxLength={80} value={name} onChange={event => {
           setName(event.target.value); setDirty(true); setMessage('');
         }} />
-        <label htmlFor="gym-walk-in-fee">Walk-in fee (USD)</label>
-        <input id="gym-walk-in-fee" type="number" required min="0" max="1000000" step="0.01" value={price}
-          onChange={event => { setPrice(event.target.value); setDirty(true); setMessage(''); }} />
+        <p>Walk-in fee is fixed at $2.00 USD. Cash or bank payment is recorded at checkout.</p>
         <div className="walk-in-mode">
           <button type="submit" className="walk-in-primary">{saving ? 'Saving…' : 'Save gym settings'}</button>
           {dirty && <button type="button" onClick={() => {

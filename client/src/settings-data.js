@@ -1,7 +1,7 @@
 import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { sendPasswordResetEmail, updateProfile } from 'firebase/auth';
 
-export const defaultGymSettings = Object.freeze({ gymName: 'Smart Gym', walkInAmountMinor: 200 });
+export const defaultGymSettings = Object.freeze({ gymName: 'Smart Gym' });
 
 export function validateDisplayName(value) {
   const name = String(value ?? '').trim();
@@ -9,21 +9,10 @@ export function validateDisplayName(value) {
   return name;
 }
 
-export function parseUsdFee(value) {
-  const price = String(value ?? '').trim();
-  if (!/^\d+(\.\d{1,2})?$/.test(price)) throw new Error('Enter a USD fee with at most two decimal places.');
-  const amount = Math.round(Number(price) * 100);
-  if (!Number.isSafeInteger(amount) || amount > 100000000) throw new Error('The walk-in fee must be between $0 and $1,000,000.');
-  return amount;
-}
-
-export function gymSettingsPayload({ gymName, walkInAmountMinor }) {
+export function gymSettingsPayload({ gymName }) {
   const name = String(gymName ?? '').trim();
   if (!name || name.length > 80) throw new Error('Enter a gym name of 1–80 characters.');
-  if (!Number.isSafeInteger(walkInAmountMinor) || walkInAmountMinor < 0 || walkInAmountMinor > 100000000) {
-    throw new Error('Enter a valid nonnegative walk-in fee in cents.');
-  }
-  return { gymName: name, walkInAmountMinor };
+  return { gymName: name };
 }
 
 export async function saveGymSettings(db, staffId, input, expectedUpdatedAt) {

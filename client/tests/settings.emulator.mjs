@@ -23,27 +23,27 @@ function database(t, uid = staff) {
 
 test('gym settings persist and conflicting edits are rejected', async t => {
   const db = database(t);
-  await saveGymSettings(db, staff, { gymName: 'Settings test gym', walkInAmountMinor: 250 });
+  await saveGymSettings(db, staff, { gymName: 'Settings test gym' });
   const first = (await getDocFromServer(doc(db, 'gymSettings', 'general'))).data();
   assert.equal(first.gymName, 'Settings test gym');
-  assert.equal(first.walkInAmountMinor, 250);
+  assert.equal(first.walkInAmountMinor, undefined);
   const fresh = database(t);
-  assert.equal((await getDocFromServer(doc(fresh, 'gymSettings', 'general'))).data().walkInAmountMinor, 250);
-  await saveGymSettings(db, staff, { gymName: 'New gym', walkInAmountMinor: 300 }, first.updatedAt);
-  await assert.rejects(saveGymSettings(fresh, staff, { gymName: 'Stale gym', walkInAmountMinor: 400 }, first.updatedAt), /another session/);
-  await saveGymSettings(db, staff, { gymName: 'Smart Gym', walkInAmountMinor: 200 });
+  assert.equal((await getDocFromServer(doc(fresh, 'gymSettings', 'general'))).data().gymName, 'Settings test gym');
+  await saveGymSettings(db, staff, { gymName: 'New gym' }, first.updatedAt);
+  await assert.rejects(saveGymSettings(fresh, staff, { gymName: 'Stale gym' }, first.updatedAt), /another session/);
+  await saveGymSettings(db, staff, { gymName: 'Smart Gym' });
 });
 
 test('unapproved users and signed-out clients cannot access gym settings', async t => {
   for (const uid of [null, 'unapproved']) {
     const db = database(t, uid);
     await assert.rejects(getDocFromServer(doc(db, 'gymSettings', 'general')), { code: 'permission-denied' });
-    await assert.rejects(saveGymSettings(db, uid, { gymName: 'Unauthorized', walkInAmountMinor: 0 }));
+    await assert.rejects(saveGymSettings(db, uid, { gymName: 'Unauthorized' }));
   }
   const db = database(t);
-  for (const patch of [{ walkInAmountMinor: -1 }, { updatedBy: 'another-user' }, { extra: true }]) {
+  for (const patch of [{ walkInAmountMinor: 300 }, { updatedBy: 'another-user' }, { extra: true }]) {
     await assert.rejects(setDoc(doc(db, 'gymSettings', 'general'), {
-      gymName: 'Gym', walkInAmountMinor: 200, updatedAt: serverTimestamp(), updatedBy: staff, ...patch
+      gymName: 'Gym', updatedAt: serverTimestamp(), updatedBy: staff, ...patch
     }), { code: 'permission-denied' });
   }
 });

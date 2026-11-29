@@ -38,7 +38,7 @@ async function run() {
     await page.getByRole('button', { name: 'Send password reset email', exact: true }).click();
     await wait('Password reset email sent. Check your inbox.');
     await page.getByLabel('Gym name', { exact: true }).fill('Browser Test Gym');
-    await page.getByLabel('Walk-in fee (USD)', { exact: true }).fill('2');
+    await page.getByText('Walk-in fee is fixed at $2.00 USD.', { exact: false }).waitFor();
     await page.getByRole('button', { name: 'Save gym settings', exact: true }).click();
     await wait('Gym settings saved.');
     await page.reload();

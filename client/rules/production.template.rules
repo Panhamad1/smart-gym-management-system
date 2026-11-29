@@ -8,10 +8,9 @@ service cloud.firestore {
     }
 
     function validGymSettings(data) {
-      return data.keys().hasOnly(['gymName', 'walkInAmountMinor', 'updatedAt', 'updatedBy'])
-        && data.keys().hasAll(['gymName', 'walkInAmountMinor', 'updatedAt', 'updatedBy'])
+      return data.keys().hasOnly(['gymName', 'updatedAt', 'updatedBy'])
+        && data.keys().hasAll(['gymName', 'updatedAt', 'updatedBy'])
         && data.gymName is string && data.gymName.size() > 0 && data.gymName.size() <= 80
-        && data.walkInAmountMinor is int && data.walkInAmountMinor >= 0 && data.walkInAmountMinor <= 100000000
         && data.updatedAt == request.time && data.updatedBy == request.auth.uid;
     }
 
