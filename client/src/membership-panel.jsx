@@ -44,7 +44,9 @@ export function MembershipPanel({ db, staffId, customers, plans, states, subscri
     const query = memberSearch.trim().toLowerCase();
     const identity = [customer?.fullName, customer?.phone, state.customerId,
       customerReference(state.customerId, customers)].join(' ').toLowerCase();
-    return (memberFilter === 'all' || status === memberFilter) && identity.includes(query);
+    const digits = query.replace(/\D/g, '');
+    const phoneMatches = digits.length >= 4 && String(customer?.phone || '').replace(/\D/g, '').includes(digits);
+    return (memberFilter === 'all' || status === memberFilter) && (identity.includes(query) || phoneMatches);
   }).sort((a, b) => a.state.paidThroughExclusive.localeCompare(b.state.paidThroughExclusive));
   const displayDate = day => new Intl.DateTimeFormat('en-GB', {
     day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Phnom_Penh'
