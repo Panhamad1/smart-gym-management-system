@@ -60,7 +60,7 @@ async function run() {
       await wait('Membership plan saved.');
     };
     await create('Browser Monthly', '1', '50');
-    await create('Browser Yearly', '12', '500');
+    await create('Browser Yearly', '12', '550');
     await page.getByLabel('Find customer by name, phone or reference').fill('012444111');
     await page.locator('.walk-in-customer-results button').filter({ hasText: 'Browser Shared Name' }).click();
     await page.getByLabel("I verified this customer's reference or contact details").check();
@@ -73,7 +73,7 @@ async function run() {
     };
     await purchase('Browser Monthly — 1 month(s), $50.00');
     await page.getByLabel("I verified this customer's reference or contact details").check();
-    await purchase('Browser Yearly — 12 month(s), $500.00');
+    await purchase('Browser Yearly — 12 month(s), $550.00');
     await nav('Check-in');
     await page.getByRole('button', { name: 'Returning customer', exact: true }).click();
     await page.getByLabel('Search by name, phone, ID, or customer reference').fill('012444111');
@@ -106,9 +106,9 @@ async function run() {
     await nav('Payments');
     await page.getByLabel('Customer ID, reference or name').fill('Browser Edited Member');
     await page.getByLabel('Payment purpose').selectOption('all');
-    await wait('Total matching payments: $552.00');
+    await wait('Total matching payments: $602.00');
     await page.getByLabel('Payment purpose').selectOption('renewal');
-    await wait('Total matching payments: $500.00');
+    await wait('Total matching payments: $550.00');
     await page.getByLabel('Customer ID, reference or name').fill('Nonexistent payment customer');
     await wait('No payments match the filters.');
     await page.getByLabel('From', { exact: true }).fill('2026-11-29');

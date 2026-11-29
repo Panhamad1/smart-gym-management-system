@@ -20,7 +20,7 @@ try {
     label: 'Monthly (example)', months: 1, amountMinor: 5000, active: true
   });
   const yearly = await saveMembershipPlan(db, staffId, {
-    label: 'Yearly (example)', months: 12, amountMinor: 50000, active: true
+    label: 'Yearly (example)', months: 12, amountMinor: 55000, active: true
   });
   const first = await registerCustomer(db, { fullName: 'Sokha Demo', phone: '012345678', email: '' });
   const second = await registerCustomer(db, { fullName: 'Sokha Demo', phone: '098765432', email: '' });
